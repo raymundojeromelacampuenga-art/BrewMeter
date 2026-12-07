@@ -1,0 +1,1947 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BrewMeter — Receipt-QR Wi-Fi & Table-Time Monetization System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- QRious: Lightweight, reliable canvas QR Code generator with zero external DOM quirks -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono for thermal receipts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              display: ["Plus Jakarta Sans", "sans-serif"],
+              mono: ["JetBrains Mono", "monospace"],
+            },
+            colors: {
+              espresso: {
+                950: "#14110F",
+                900: "#1C1917",
+                800: "#292524",
+                700: "#44403C",
+              },
+              latte: {
+                50: "#FAF7F2",
+                100: "#F3EDE2",
+                200: "#E7DBC6",
+                300: "#D6C2A1",
+              },
+              caramel: {
+                500: "#D97706",
+                600: "#B45309",
+                100: "#FEF3C7",
+              },
+            },
+          },
+        },
+      };
+    </script>
+
+    <style>
+      body {
+        background-color: #faf7f2;
+        color: #1c1917;
+      }
+
+      /* Realistic Thermal Receipt Serrated Edge & Paper Texture */
+      .thermal-receipt {
+        background: linear-gradient(180deg, #ffffff 0%, #fcfbf9 100%);
+        position: relative;
+        box-shadow:
+          0 18px 38px -12px rgba(28, 25, 23, 0.18),
+          0 4px 12px rgba(28, 25, 23, 0.06);
+      }
+      .thermal-receipt::before,
+      .thermal-receipt::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 10px;
+        background-size: 16px 10px;
+        background-repeat: repeat-x;
+      }
+      .thermal-receipt::before {
+        top: -10px;
+        background-image: radial-gradient(
+          circle at 8px 0,
+          transparent 6px,
+          #ffffff 6.5px
+        );
+      }
+      .thermal-receipt::after {
+        bottom: -10px;
+        background-image: radial-gradient(
+          circle at 8px 10px,
+          transparent 6px,
+          #fcfbf9 6.5px
+        );
+      }
+
+      /* Subtle pulse for active Wi-Fi beacon */
+      @keyframes pulseRing {
+        0% {
+          transform: scale(0.85);
+          opacity: 0.8;
+        }
+        70% {
+          transform: scale(1.6);
+          opacity: 0;
+        }
+        100% {
+          transform: scale(1.6);
+          opacity: 0;
+        }
+      }
+      .wifi-pulse::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 9999px;
+        background-color: #10b981;
+        animation: pulseRing 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+      }
+
+      /* Custom Scrollbar */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #d6c2a1;
+        border-radius: 9999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #b45309;
+      }
+
+      /* Print Thermal Receipt Styles */
+      @media print {
+        body * {
+          visibility: hidden;
+        }
+        #printable-receipt-area,
+        #printable-receipt-area * {
+          visibility: visible;
+        }
+        #printable-receipt-area {
+          position: fixed;
+          left: 0;
+          top: 0;
+          width: 80mm;
+          box-shadow: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body
+    class="min-h-screen flex flex-col font-sans antialiased selection:bg-amber-200 selection:text-espresso-900"
+  >
+    <!-- TOP NAVIGATION BAR -->
+    <header
+      class="bg-espresso-900 text-latte-50 border-b border-espresso-800 sticky top-0 z-40"
+    >
+      <div
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4"
+      >
+        <!-- Brand Identity -->
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-900/40 shrink-0"
+          >
+            <i data-lucide="wifi" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span
+                class="font-display font-extrabold text-lg tracking-tight text-white"
+                >BrewMeter</span
+              >
+              <span
+                class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30"
+              >
+                Micro-SaaS Live Demo
+              </span>
+            </div>
+            <p class="text-xs text-stone-400 hidden md:block">
+              Turn Five-Hour Table Campers Into Repeat Buyers
+            </p>
+          </div>
+        </div>
+
+        <!-- Mode Switcher Tabs -->
+        <nav
+          class="flex items-center bg-espresso-950 p-1 rounded-xl border border-espresso-800"
+          role="tablist"
+        >
+          <button
+            onclick="switchMainView('split')"
+            id="tab-split"
+            class="view-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 bg-amber-600 text-white shadow"
+          >
+            <i data-lucide="columns" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Live Flow (POS + Guest)</span>
+            <span class="sm:hidden">Live Flow</span>
+          </button>
+          <button
+            onclick="switchMainView('owner')"
+            id="tab-owner"
+            class="view-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 text-stone-400 hover:text-white"
+          >
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            <span>Owner ROI & Router</span>
+            <span
+              id="active-sessions-badge"
+              class="ml-1 px-1.5 py-0.2 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full text-[11px] font-mono"
+              >2</span
+            >
+          </button>
+        </nav>
+
+        <!-- Setup / Hardware Guide Button -->
+        <button
+          onclick="toggleGuideModal(true)"
+          class="px-3 py-2 rounded-xl bg-espresso-800 hover:bg-espresso-700 text-latte-100 text-xs font-medium border border-stone-700 transition flex items-center gap-1.5 shrink-0"
+        >
+          <i data-lucide="qr-code" class="w-4 h-4 text-amber-400"></i>
+          <span class="hidden md:inline">Deploy & Router Guide</span>
+          <span class="md:hidden">Setup</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- INTERACTIVE WALKTHROUGH BANNER -->
+    <div class="bg-latte-100 border-b border-latte-200">
+      <div
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+      >
+        <div class="flex items-center gap-2 text-espresso-800">
+          <span
+            class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-600 text-white font-bold text-[11px]"
+            >1</span
+          >
+          <span>Ring up an order on the <strong>Barista POS</strong></span>
+          <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-stone-400"></i>
+          <span
+            class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-600 text-white font-bold text-[11px]"
+            >2</span
+          >
+          <span
+            >Scan or click <strong>Simulate Customer Scan</strong> on the QR
+            Receipt</span
+          >
+          <i
+            data-lucide="arrow-right"
+            class="w-3.5 h-3.5 text-stone-400 hidden sm:inline"
+          ></i>
+          <span
+            class="hidden sm:inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-600 text-white font-bold text-[11px]"
+            >3</span
+          >
+          <span class="hidden sm:inline"
+            >Test <strong>Low-Time Upsell</strong> on the Guest Phone</span
+          >
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-stone-500 font-mono text-[11px]"
+            >Router: TP-Link Omada OC200 (Connected)</span
+          >
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div
+      id="toast-container"
+      class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"
+    ></div>
+
+    <!-- MAIN CONTENT WORKSPACE -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <!-- =================================================================== -->
+      <!-- VIEW 1: SPLIT FLOW (BARISTA POS + QR RECEIPT | GUEST CAPTIVE PORTAL) -->
+      <!-- =================================================================== -->
+      <div
+        id="view-split"
+        class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+      >
+        <!-- LEFT COLUMN (7 Cols): BARISTA POS & DYNAMIC QR THERMAL RECEIPT -->
+        <section class="lg:col-span-7 flex flex-col gap-6">
+          <!-- POS Terminal Card -->
+          <div
+            class="bg-white rounded-2xl border border-latte-200 shadow-sm overflow-hidden"
+          >
+            <div
+              class="bg-espresso-900 px-5 py-4 flex flex-wrap items-center justify-between gap-3"
+            >
+              <div class="flex items-center gap-2.5">
+                <div
+                  class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400"
+                >
+                  <i data-lucide="coffee" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h2 class="font-display font-bold text-white text-base">
+                    Barista POS Terminal
+                  </h2>
+                  <p class="text-xs text-stone-400">
+                    Spend automatically sets Wi-Fi duration on receipt QR
+                  </p>
+                </div>
+              </div>
+
+              <!-- Table Selector -->
+              <div
+                class="flex items-center gap-2 bg-espresso-800 px-3 py-1.5 rounded-xl border border-stone-700"
+              >
+                <i data-lucide="armchair" class="w-4 h-4 text-amber-400"></i>
+                <label
+                  for="pos-table-select"
+                  class="text-xs text-stone-300 font-medium"
+                  >Table:</label
+                >
+                <select
+                  id="pos-table-select"
+                  class="bg-transparent text-white text-xs font-bold focus:outline-none cursor-pointer"
+                >
+                  <option value="Table 01" class="bg-espresso-900">
+                    Table 01 (Window)
+                  </option>
+                  <option value="Table 02" class="bg-espresso-900">
+                    Table 02 (Outlet Bar)
+                  </option>
+                  <option value="Table 03" class="bg-espresso-900" selected>
+                    Table 03 (Study Booth)
+                  </option>
+                  <option value="Table 04" class="bg-espresso-900">
+                    Table 04 (Center)
+                  </option>
+                  <option value="Table 05" class="bg-espresso-900">
+                    Table 05 (Corner Sofa)
+                  </option>
+                  <option value="Table 06" class="bg-espresso-900">
+                    Table 06 (Communal)
+                  </option>
+                  <option value="Table 07" class="bg-espresso-900">
+                    Table 07 (Patio)
+                  </option>
+                  <option value="Table 08" class="bg-espresso-900">
+                    Table 08 (Quiet Zone)
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Wi-Fi Tier Progress Bar -->
+            <div class="bg-latte-50 px-5 py-3 border-b border-latte-200">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span
+                  class="font-semibold text-espresso-800 flex items-center gap-1.5"
+                >
+                  <i
+                    data-lucide="sparkles"
+                    class="w-3.5 h-3.5 text-amber-600"
+                  ></i>
+                  Current Order Wi-Fi Tier:
+                  <span
+                    id="pos-tier-badge"
+                    class="px-2 py-0.5 rounded-md bg-stone-200 text-stone-700 font-bold"
+                    >Add ₱150+ to unlock Wi-Fi</span
+                  >
+                </span>
+                <span id="pos-tier-next" class="text-stone-500 font-medium"
+                  >₱150 unlocks 1.5 Hrs</span
+                >
+              </div>
+              <!-- 3-Stage Tier Bar -->
+              <div
+                class="w-full h-2 bg-latte-200 rounded-full overflow-hidden flex"
+              >
+                <div
+                  id="pos-tier-progress"
+                  class="h-full bg-gradient-to-r from-amber-500 to-emerald-500 transition-all duration-300"
+                  style="width: 0%"
+                ></div>
+              </div>
+              <div
+                class="grid grid-cols-3 text-[10px] text-stone-500 mt-1 font-mono"
+              >
+                <span>₱150+ → 1.5 Hrs (1 Dev)</span>
+                <span class="text-center">₱250+ → 3.0 Hrs (1 Dev)</span>
+                <span class="text-right">₱400+ → 5.0 Hrs (2 Devs)</span>
+              </div>
+            </div>
+
+            <!-- Menu Grid + Current Cart -->
+            <div class="p-5 grid grid-cols-1 md:grid-cols-12 gap-5">
+              <!-- Café Menu Items (7 cols) -->
+              <div class="md:col-span-7">
+                <div class="flex items-center justify-between mb-3">
+                  <h3
+                    class="text-xs font-bold uppercase tracking-wider text-stone-500"
+                  >
+                    Study Café Menu
+                  </h3>
+                  <div class="flex gap-1">
+                    <button
+                      onclick="applyPresetOrder('solo')"
+                      class="text-[11px] px-2 py-0.5 rounded bg-latte-100 hover:bg-latte-200 text-espresso-800 font-medium transition"
+                    >
+                      + Solo Study Preset
+                    </button>
+                    <button
+                      onclick="applyPresetOrder('deepwork')"
+                      class="text-[11px] px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 font-medium transition"
+                    >
+                      + 5Hr Deep Work
+                    </button>
+                  </div>
+                </div>
+
+                <div id="pos-menu-grid" class="grid grid-cols-2 gap-2.5">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+
+              <!-- Current Order Ticket (5 cols) -->
+              <div
+                class="md:col-span-5 bg-latte-50 rounded-xl p-4 border border-latte-200 flex flex-col justify-between"
+              >
+                <div>
+                  <div
+                    class="flex items-center justify-between border-b border-latte-200 pb-2 mb-2.5"
+                  >
+                    <span
+                      class="text-xs font-bold uppercase tracking-wider text-espresso-800"
+                      >Current Ticket</span
+                    >
+                    <button
+                      onclick="clearCart()"
+                      class="text-[11px] text-stone-500 hover:text-red-600 transition"
+                    >
+                      Clear
+                    </button>
+                  </div>
+
+                  <div
+                    id="pos-cart-items"
+                    class="space-y-2 max-h-44 overflow-y-auto pr-1 text-xs"
+                  >
+                    <!-- Populated by JS -->
+                  </div>
+                </div>
+
+                <div class="border-t border-latte-200 pt-3 mt-3">
+                  <div
+                    class="flex items-center justify-between text-xs text-stone-500 mb-1"
+                  >
+                    <span>Unlocked Wi-Fi</span>
+                    <span
+                      id="pos-cart-wifi"
+                      class="font-semibold text-emerald-700"
+                      >0 Mins</span
+                    >
+                  </div>
+                  <div
+                    class="flex items-center justify-between text-base font-display font-extrabold text-espresso-900 mb-3"
+                  >
+                    <span>Total</span>
+                    <span id="pos-cart-total">₱0.00</span>
+                  </div>
+
+                  <button
+                    onclick="completeOrderAndPrint()"
+                    id="btn-complete-order"
+                    class="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm shadow-md shadow-amber-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Charge & Print QR Receipt</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- GENERATED THERMAL RECEIPT PREVIEW -->
+          <div class="bg-latte-100/80 rounded-2xl border border-latte-200 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2">
+                <i data-lucide="receipt" class="w-4 h-4 text-amber-700"></i>
+                <h3 class="font-display font-bold text-sm text-espresso-900">
+                  Thermal Receipt Output (58mm ESC/POS Preview)
+                </h3>
+              </div>
+              <div class="flex items-center gap-2">
+                <button
+                  onclick="window.print()"
+                  class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-stone-50 border border-latte-300 text-xs font-medium text-espresso-800 flex items-center gap-1.5 transition"
+                >
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                  Print Slip
+                </button>
+                <button
+                  onclick="simulateScanCurrentReceipt()"
+                  class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition"
+                >
+                  <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                  Simulate Customer Scan →
+                </button>
+              </div>
+            </div>
+
+            <div
+              class="flex flex-col md:flex-row items-center md:items-start justify-center gap-6 py-2"
+            >
+              <!-- Realistic Thermal Paper Receipt -->
+              <div
+                id="printable-receipt-area"
+                class="thermal-receipt w-full max-w-[300px] px-5 py-6 font-mono text-espresso-900 text-xs select-all"
+              >
+                <div
+                  class="text-center border-b border-dashed border-stone-300 pb-3 mb-3"
+                >
+                  <div class="font-bold text-sm tracking-tight">
+                    KAPE & CO. STUDY LAB
+                  </div>
+                  <div class="text-[10px] text-stone-500">
+                    Paseo de Santa Rosa, Laguna
+                  </div>
+                  <div class="text-[10px] text-stone-500 mt-0.5" id="rcpt-meta">
+                    OR #BM-1042 • Table 03
+                  </div>
+                </div>
+
+                <div
+                  id="rcpt-items"
+                  class="space-y-1 border-b border-dashed border-stone-300 pb-3 mb-3 text-[11px]"
+                >
+                  <!-- Populated by JS -->
+                </div>
+
+                <div class="flex justify-between font-bold text-xs mb-1">
+                  <span>TOTAL PAID</span>
+                  <span id="rcpt-total">₱345.00</span>
+                </div>
+                <div
+                  class="flex justify-between text-[11px] text-emerald-700 font-bold mb-3"
+                >
+                  <span>WI-FI UNLOCKED</span>
+                  <span id="rcpt-wifi-tier">3.0 HRS (1 DEVICE)</span>
+                </div>
+
+                <!-- Real Scannable QR Code Container -->
+                <div
+                  class="bg-stone-50 border border-stone-200 rounded-lg p-3 text-center"
+                >
+                  <div
+                    class="text-[10px] font-bold uppercase tracking-wider text-stone-700 mb-2"
+                  >
+                    Scan for High-Speed Wi-Fi
+                  </div>
+                  <div class="flex justify-center">
+                    <canvas
+                      id="receipt-qr-canvas"
+                      class="rounded border border-stone-200 bg-white p-1"
+                    ></canvas>
+                  </div>
+                  <div
+                    class="mt-2 text-[10px] font-bold text-espresso-900"
+                    id="rcpt-token-display"
+                  >
+                    TOKEN: BM-8F92A
+                  </div>
+                  <div
+                    class="text-[9px] text-stone-500 break-all mt-0.5"
+                    id="rcpt-url-display"
+                  >
+                    https://brewmeter.app/c?t=BM-8F92A
+                  </div>
+                </div>
+
+                <div
+                  class="text-center text-[10px] text-stone-500 mt-3 pt-2 border-t border-dashed border-stone-300"
+                >
+                  Need extra hours? Scan QR anytime to order snacks from your
+                  seat!
+                </div>
+              </div>
+
+              <!-- Technical Payload Inspector -->
+              <div
+                class="flex-1 w-full bg-espresso-900 text-stone-300 rounded-xl p-4 font-mono text-xs border border-espresso-800"
+              >
+                <div
+                  class="flex items-center justify-between text-[11px] text-amber-400 font-bold uppercase tracking-wider mb-2"
+                >
+                  <span>Live QR Payload & Router RADIUS Hook</span>
+                  <span
+                    class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px]"
+                    >200 OK</span
+                  >
+                </div>
+                <p class="text-[11px] text-stone-400 mb-3 font-sans">
+                  Unlike static Wi-Fi passwords that get shared across tables,
+                  BrewMeter encodes a single-use cryptographic session URL onto
+                  the receipt:
+                </p>
+                <pre
+                  id="qr-json-payload"
+                  class="bg-espresso-950 p-3 rounded-lg text-[11px] text-emerald-300 overflow-x-auto border border-espresso-800 leading-relaxed"
+                ></pre>
+                <div
+                  class="mt-3 flex items-center justify-between text-[11px] text-stone-400"
+                >
+                  <span
+                    >Error Correction:
+                    <strong>Level M (15%)</strong> (Smudge-safe)</span
+                  >
+                  <span>MAC Lock: <strong>Active</strong></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN (5 Cols): GUEST MOBILE CAPTIVE PORTAL SIMULATOR -->
+        <section class="lg:col-span-5 flex flex-col items-center">
+          <div class="w-full max-w-[400px]">
+            <!-- Session Switcher Header above Phone -->
+            <div class="flex items-center justify-between mb-2.5 px-1">
+              <span
+                class="text-xs font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5"
+              >
+                <i
+                  data-lucide="smartphone"
+                  class="w-3.5 h-3.5 text-amber-600"
+                ></i>
+                Guest Captive Portal Preview
+              </span>
+              <select
+                id="portal-session-selector"
+                onchange="selectPortalSession(this.value)"
+                class="text-xs bg-white border border-latte-300 rounded-lg px-2 py-1 font-mono font-semibold text-espresso-900 focus:outline-none"
+              >
+                <!-- Populated by JS -->
+              </select>
+            </div>
+
+            <!-- Realistic Smartphone Mockup Frame -->
+            <div
+              class="bg-espresso-950 rounded-[2.5rem] p-3 shadow-2xl border-4 border-espresso-800 relative"
+            >
+              <!-- Phone Notch -->
+              <div
+                class="w-28 h-5 bg-espresso-950 rounded-b-2xl mx-auto absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center"
+              >
+                <div class="w-10 h-1 rounded-full bg-espresso-800"></div>
+              </div>
+
+              <!-- Phone Screen -->
+              <div
+                class="bg-latte-50 rounded-[2rem] overflow-hidden min-h-[650px] flex flex-col justify-between relative"
+              >
+                <!-- Captive Portal Top Header -->
+                <div>
+                  <div
+                    class="bg-espresso-900 text-white pt-8 pb-5 px-5 rounded-b-3xl shadow-md"
+                  >
+                    <div class="flex items-center justify-between mb-3">
+                      <div class="flex items-center gap-2">
+                        <div
+                          class="w-7 h-7 rounded-lg bg-amber-500 flex items-center justify-center"
+                        >
+                          <i data-lucide="wifi" class="w-4 h-4 text-white"></i>
+                        </div>
+                        <div>
+                          <div class="text-xs font-bold leading-tight">
+                            BrewMeter_Study_5G
+                          </div>
+                          <div
+                            class="text-[10px] text-emerald-400 flex items-center gap-1"
+                          >
+                            <span
+                              class="relative inline-flex w-2 h-2 rounded-full bg-emerald-400 wifi-pulse"
+                            ></span>
+                            <span>Connected • 300 Mbps Fiber</span>
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        id="portal-table-pill"
+                        class="px-2.5 py-1 rounded-full bg-espresso-800 border border-stone-700 text-[11px] font-bold text-amber-300"
+                      >
+                        Table 03
+                      </span>
+                    </div>
+
+                    <!-- Countdown Timer Display -->
+                    <div
+                      id="portal-timer-card"
+                      class="bg-espresso-950/90 border border-espresso-800 rounded-2xl p-4 text-center mt-2 transition-colors"
+                    >
+                      <div
+                        class="text-[10px] uppercase tracking-widest text-stone-400 font-semibold mb-1"
+                        id="portal-status-label"
+                      >
+                        Remaining High-Speed Access
+                      </div>
+                      <div
+                        id="portal-countdown"
+                        class="font-mono text-3xl sm:text-4xl font-extrabold text-white tracking-tight"
+                      >
+                        02:59:45
+                      </div>
+
+                      <!-- Time Progress Bar -->
+                      <div
+                        class="w-full h-1.5 bg-espresso-800 rounded-full overflow-hidden mt-3 mb-2"
+                      >
+                        <div
+                          id="portal-time-bar"
+                          class="h-full bg-emerald-500 transition-all duration-500"
+                          style="width: 100%"
+                        ></div>
+                      </div>
+
+                      <div
+                        class="flex items-center justify-between text-[10px] text-stone-400"
+                      >
+                        <span
+                          id="portal-device-lock"
+                          class="flex items-center gap-1"
+                        >
+                          <i
+                            data-lucide="shield-check"
+                            class="w-3 h-3 text-emerald-400"
+                          ></i>
+                          Device MAC Locked (1/1)
+                        </span>
+                        <span
+                          id="portal-token-pill"
+                          class="font-mono text-amber-400"
+                          >BM-8F92A</span
+                        >
+                      </div>
+                    </div>
+
+                    <!-- Demo Time Controls (For Testing Low-Time Warning Immediately) -->
+                    <div class="flex items-center justify-center gap-2 mt-3">
+                      <button
+                        onclick="fastForwardToLowTime()"
+                        class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-[11px] font-medium transition flex items-center gap-1"
+                      >
+                        <i data-lucide="fast-forward" class="w-3 h-3"></i>
+                        Simulate 12 Mins Left
+                      </button>
+                      <button
+                        onclick="simulateExpireSession()"
+                        class="px-2.5 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-200 text-[11px] font-medium transition flex items-center gap-1"
+                      >
+                        <i data-lucide="clock-alert" class="w-3 h-3"></i>
+                        Test Timeout
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Low-Time Alert Banner (Appears when < 15 mins left or expired) -->
+                  <div
+                    id="portal-low-time-alert"
+                    class="hidden mx-4 mt-4 p-3 rounded-xl bg-amber-100 border border-amber-300 text-amber-950"
+                  >
+                    <div class="flex items-start gap-2.5">
+                      <i
+                        data-lucide="bell-ring"
+                        class="w-4 h-4 text-amber-700 shrink-0 mt-0.5"
+                      ></i>
+                      <div>
+                        <div class="text-xs font-bold" id="portal-alert-title">
+                          Wrapping up soon? Keep your seat & Wi-Fi!
+                        </div>
+                        <p
+                          class="text-[11px] text-amber-900 mt-0.5 leading-snug"
+                          id="portal-alert-desc"
+                        >
+                          Tap any snack or refill below—we’ll deliver it to your
+                          table and instantly add +1 to +2 hours of Wi-Fi.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- One-Tap In-Seat Reorder & Time Unlock Menu -->
+                  <div class="p-4">
+                    <div class="flex items-center justify-between mb-2.5">
+                      <h3
+                        class="font-display font-bold text-xs uppercase tracking-wider text-espresso-900 flex items-center gap-1.5"
+                      >
+                        <i
+                          data-lucide="zap"
+                          class="w-3.5 h-3.5 text-amber-600"
+                        ></i>
+                        1-Tap In-Seat Time Boosters
+                      </h3>
+                      <span class="text-[10px] text-stone-500"
+                        >Delivered to table</span
+                      >
+                    </div>
+
+                    <div id="portal-upsell-list" class="space-y-2.5">
+                      <!-- Populated by JS -->
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Portal Footer -->
+                <div
+                  class="px-5 py-3 bg-white border-t border-latte-200 text-center"
+                >
+                  <div
+                    class="flex items-center justify-between text-[11px] text-stone-500"
+                  >
+                    <span
+                      >Current Table Spend:
+                      <strong id="portal-total-spend" class="text-espresso-900"
+                        >₱345</strong
+                      ></span
+                    >
+                    <span class="text-emerald-700 font-semibold"
+                      >Auto-Receipt Linked</span
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 2: OWNER ROI ANALYTICS & ROUTER TELEMETRY DASHBOARD            -->
+      <!-- =================================================================== -->
+      <div id="view-owner" class="hidden space-y-6">
+        <!-- KPI Metric Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div
+            class="bg-white rounded-2xl p-5 border border-latte-200 shadow-sm"
+          >
+            <div
+              class="flex items-center justify-between text-stone-500 text-xs font-medium mb-2"
+            >
+              <span>Recovered Table-Camper Rev</span>
+              <div
+                class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"
+              >
+                <i data-lucide="trending-up" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div
+              id="kpi-recovered-rev"
+              class="font-display font-extrabold text-2xl text-espresso-900"
+            >
+              ₱485.00
+            </div>
+            <div class="text-[11px] text-emerald-700 font-medium mt-1">
+              From in-seat Wi-Fi extension orders
+            </div>
+          </div>
+
+          <div
+            class="bg-white rounded-2xl p-5 border border-latte-200 shadow-sm"
+          >
+            <div
+              class="flex items-center justify-between text-stone-500 text-xs font-medium mb-2"
+            >
+              <span>Total Café Session Sales</span>
+              <div
+                class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"
+              >
+                <i data-lucide="wallet" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div
+              id="kpi-total-sales"
+              class="font-display font-extrabold text-2xl text-espresso-900"
+            >
+              ₱1,260.00
+            </div>
+            <div class="text-[11px] text-stone-500 mt-1">
+              Initial orders + QR reorders
+            </div>
+          </div>
+
+          <div
+            class="bg-white rounded-2xl p-5 border border-latte-200 shadow-sm"
+          >
+            <div
+              class="flex items-center justify-between text-stone-500 text-xs font-medium mb-2"
+            >
+              <span>Avg. Dwell-Time Yield</span>
+              <div
+                class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"
+              >
+                <i data-lucide="clock" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div
+              id="kpi-yield-hr"
+              class="font-display font-extrabold text-2xl text-espresso-900"
+            >
+              ₱148/hr
+            </div>
+            <div class="text-[11px] text-emerald-700 font-medium mt-1">
+              +64% vs. unmanaged open Wi-Fi
+            </div>
+          </div>
+
+          <div
+            class="bg-white rounded-2xl p-5 border border-latte-200 shadow-sm"
+          >
+            <div
+              class="flex items-center justify-between text-stone-500 text-xs font-medium mb-2"
+            >
+              <span>In-Seat Reorder Rate</span>
+              <div
+                class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center"
+              >
+                <i data-lucide="repeat" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div
+              id="kpi-conversion"
+              class="font-display font-extrabold text-2xl text-espresso-900"
+            >
+              66.7%
+            </div>
+            <div class="text-[11px] text-stone-500 mt-1">
+              Guests extending before cutoff
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Router Sessions & Live Table Telemetry -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div
+            class="lg:col-span-8 bg-white rounded-2xl border border-latte-200 shadow-sm overflow-hidden"
+          >
+            <div
+              class="px-5 py-4 border-b border-latte-200 flex items-center justify-between"
+            >
+              <div>
+                <h3 class="font-display font-bold text-base text-espresso-900">
+                  Active Wi-Fi Sessions & Router RADIUS Table
+                </h3>
+                <p class="text-xs text-stone-500">
+                  Live MAC whitelisting & spend-based bandwidth timers
+                </p>
+              </div>
+              <span
+                class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold"
+              >
+                Auto-Deauth Enabled
+              </span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr
+                    class="bg-latte-50 text-stone-500 uppercase tracking-wider text-[10px] border-b border-latte-200"
+                  >
+                    <th class="py-3 px-4">Table</th>
+                    <th class="py-3 px-4">Receipt Token</th>
+                    <th class="py-3 px-4">Client MAC</th>
+                    <th class="py-3 px-4">Total Spend</th>
+                    <th class="py-3 px-4">Reorders</th>
+                    <th class="py-3 px-4">Time Left</th>
+                    <th class="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody
+                  id="owner-sessions-tbody"
+                  class="divide-y divide-latte-100"
+                >
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Live In-Seat Reorder Kitchen Queue -->
+          <div
+            class="lg:col-span-4 bg-white rounded-2xl border border-latte-200 shadow-sm p-5 flex flex-col justify-between"
+          >
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-display font-bold text-base text-espresso-900">
+                  Barista In-Seat Order Feed
+                </h3>
+                <span
+                  class="w-2 h-2 rounded-full bg-amber-500 animate-ping"
+                ></span>
+              </div>
+              <p class="text-xs text-stone-500 mb-4">
+                Orders placed directly from guest Captive Portals to extend
+                their Wi-Fi.
+              </p>
+
+              <div
+                id="owner-reorder-feed"
+                class="space-y-2.5 max-h-72 overflow-y-auto pr-1"
+              >
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <div
+              class="mt-4 pt-4 border-t border-latte-200 bg-latte-50 rounded-xl p-3 text-xs text-espresso-800"
+            >
+              <strong>Zero Staff Friction:</strong> Baristas simply deliver the
+              snack to the table number—no awkward "Are you going to order
+              again?" conversations.
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- MODAL: DEPLOYMENT & ROUTER INTEGRATION ARCHITECTURE GUIDE           -->
+    <!-- =================================================================== -->
+    <div
+      id="guide-modal"
+      class="fixed inset-0 z-50 hidden bg-espresso-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div
+        class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto border border-latte-200 shadow-2xl"
+      >
+        <div
+          class="bg-espresso-900 text-white px-6 py-4 flex items-center justify-between sticky top-0 z-10"
+        >
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="server" class="w-5 h-5 text-amber-400"></i>
+            <h3 class="font-display font-bold text-base">
+              How BrewMeter Connects to Real Café Routers & POS
+            </h3>
+          </div>
+          <button
+            onclick="toggleGuideModal(false)"
+            class="text-stone-400 hover:text-white p-1"
+          >
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div
+          class="p-6 space-y-5 text-xs sm:text-sm text-espresso-800 leading-relaxed"
+        >
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
+            <div class="font-bold text-amber-900 mb-1">
+              Why not a static Wi-Fi QR code?
+            </div>
+            <p class="text-amber-800 text-xs">
+              A standard Wi-Fi QR code (<code class="bg-amber-100 px-1 rounded"
+                >WIFI:S:Cafe;P:pass123;;</code
+              >) gives away the permanent password. BrewMeter encodes a
+              <strong>unique receipt URL</strong> (<code
+                class="bg-amber-100 px-1 rounded"
+                >https://brewmeter.app/c?t=BM-8F92A</code
+              >) that opens a Captive Portal and authorizes only that guest's
+              device MAC address for the exact minutes they paid for.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-3.5 rounded-xl bg-latte-50 border border-latte-200">
+              <div class="font-bold text-espresso-900 mb-1">1. POS Webhook</div>
+              <p class="text-xs text-stone-600">
+                Loyverse, Square, or StoreHub sends receipt total to BrewMeter
+                API, generating a token & ESC/POS QR bitmap.
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-latte-50 border border-latte-200">
+              <div class="font-bold text-espresso-900 mb-1">
+                2. Captive Portal
+              </div>
+              <p class="text-xs text-stone-600">
+                Guest scans receipt QR → Router redirects unauthenticated client
+                to BrewMeter web portal with token pre-filled.
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-latte-50 border border-latte-200">
+              <div class="font-bold text-espresso-900 mb-1">
+                3. Router API Auth
+              </div>
+              <p class="text-xs text-stone-600">
+                Backend calls <strong>TP-Link Omada OpenAPI</strong> or
+                <strong>UniFi Controller</strong> to whitelist client MAC for X
+                minutes.
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <div class="font-bold text-espresso-900 mb-1.5">
+              Hardware Compatibility (Study Café Ready):
+            </div>
+            <ul class="list-disc pl-5 space-y-1 text-xs text-stone-700">
+              <li>
+                <strong>TP-Link Omada (EAP225 / EAP610 + OC200):</strong>
+                Built-in External Portal Server & Voucher API support.
+              </li>
+              <li>
+                <strong>Ubiquiti UniFi (U6-Lite / Dream Machine):</strong>
+                Native Guest Hotspot Manager API with dynamic time-limit
+                overrides.
+              </li>
+              <li>
+                <strong>Thermal Printers:</strong> Any 58mm or 80mm USB/LAN
+                receipt printer supporting standard
+                <code class="bg-stone-100 px-1 rounded">GS ( k</code> QR print
+                commands.
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div
+          class="px-6 py-3.5 bg-latte-50 border-t border-latte-200 flex justify-end"
+        >
+          <button
+            onclick="toggleGuideModal(false)"
+            class="px-4 py-2 rounded-xl bg-espresso-900 text-white text-xs font-semibold hover:bg-espresso-800 transition"
+          >
+            Back to Live Simulator
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- APPLICATION LOGIC -->
+    <script>
+      // =========================================================================
+      // 1. DATA & STATE INITIALIZATION
+      // =========================================================================
+      const CAFE_MENU = [
+        {
+          id: "spanish",
+          name: "Iced Spanish Latte",
+          price: 165,
+          cat: "Coffee",
+          icon: "☕",
+        },
+        {
+          id: "coldbrew",
+          name: "Kyoto Cold Brew",
+          price: 150,
+          cat: "Coffee",
+          icon: "🧊",
+        },
+        {
+          id: "matcha",
+          name: "Matcha Einspänner",
+          price: 185,
+          cat: "Signature",
+          icon: "🍵",
+        },
+        {
+          id: "pasta",
+          name: "Truffle Cream Pasta",
+          price: 260,
+          cat: "Mains",
+          icon: "🍝",
+        },
+        {
+          id: "cheesecake",
+          name: "Basque Cheesecake",
+          price: 195,
+          cat: "Pastry",
+          icon: "🍰",
+        },
+        {
+          id: "croissant",
+          name: "Butter Croissant",
+          price: 120,
+          cat: "Pastry",
+          icon: "🥐",
+        },
+      ];
+
+      const PORTAL_UPSELLS = [
+        {
+          id: "up-americano",
+          name: "Barista Americano Refill",
+          desc: "Hot or Iced • Freshly pulled double shot",
+          price: 95,
+          addMinutes: 60,
+          badge: "+1.0 HR WI-FI",
+          icon: "☕",
+        },
+        {
+          id: "up-cinnamon",
+          name: "Warm Brioche Cinnamon Roll",
+          desc: "Cream cheese glaze • Delivered warm to seat",
+          price: 130,
+          addMinutes: 90,
+          badge: "+1.5 HRS WI-FI",
+          icon: "🥨",
+        },
+        {
+          id: "up-dirtymatcha",
+          name: "Dirty Uji Matcha Latte",
+          desc: "Ceremonial matcha + espresso boost",
+          price: 175,
+          addMinutes: 120,
+          badge: "+2.0 HRS WI-FI",
+          icon: "🍵",
+        },
+      ];
+
+      // Current POS cart state
+      let cart = [
+        { ...CAFE_MENU[0], qty: 1 },
+        { ...CAFE_MENU[4], qty: 1 },
+      ];
+
+      let orderCounter = 1042;
+
+      // Active Wi-Fi Sessions Store (Pre-populated with realistic study café data)
+      let sessions = [
+        {
+          token: "BM-8F92A",
+          orderNum: "BM-1042",
+          table: "Table 03",
+          items: [
+            { name: "Iced Spanish Latte", qty: 1, price: 165 },
+            { name: "Basque Cheesecake", qty: 1, price: 195 },
+          ],
+          initialSpend: 360,
+          totalSpend: 360,
+          recoveredSpend: 0,
+          totalMinutesAllowed: 180, // 3 hours
+          remainingSeconds: 180 * 60 - 15,
+          maxDevices: 1,
+          macAddress: "A4:83:E7:29:1B:04",
+          reorders: [],
+        },
+        {
+          token: "BM-3C71E",
+          orderNum: "BM-1039",
+          table: "Table 02",
+          items: [
+            { name: "Truffle Cream Pasta", qty: 1, price: 260 },
+            { name: "Matcha Einspänner", qty: 1, price: 185 },
+            { name: "Barista Americano Refill (QR)", qty: 1, price: 95 },
+          ],
+          initialSpend: 445,
+          totalSpend: 540,
+          recoveredSpend: 95,
+          totalMinutesAllowed: 360, // 5 hrs + 1 hr extension
+          remainingSeconds: 142 * 60,
+          maxDevices: 2,
+          macAddress: "F0:18:98:4C:88:D2",
+          reorders: [
+            {
+              item: "Barista Americano Refill",
+              price: 95,
+              addMinutes: 60,
+              time: "14 mins ago",
+            },
+          ],
+        },
+      ];
+
+      let activePortalToken = "BM-8F92A";
+      let latestReceiptToken = "BM-8F92A";
+
+      // =========================================================================
+      // 2. SPEND-TO-WI-FI TIER CALCULATION ENGINE
+      // =========================================================================
+      function calculateWifiTier(totalAmount) {
+        if (totalAmount >= 400) {
+          return {
+            minutes: 300,
+            label: "5.0 Hrs (2 Devices)",
+            shortLabel: "5.0 HRS • 2 DEVS",
+            maxDevices: 2,
+            progress: 100,
+            nextHint: "Max Deep-Work Tier Unlocked!",
+          };
+        } else if (totalAmount >= 250) {
+          return {
+            minutes: 180,
+            label: "3.0 Hrs (1 Device)",
+            shortLabel: "3.0 HRS • 1 DEV",
+            maxDevices: 1,
+            progress: 72,
+            nextHint: `Add ₱${400 - totalAmount} for 5.0 Hrs + 2 Devices`,
+          };
+        } else if (totalAmount >= 150) {
+          return {
+            minutes: 90,
+            label: "1.5 Hrs (1 Device)",
+            shortLabel: "1.5 HRS • 1 DEV",
+            maxDevices: 1,
+            progress: 42,
+            nextHint: `Add ₱${250 - totalAmount} for 3.0 Hrs`,
+          };
+        } else {
+          const pct = Math.min(35, Math.round((totalAmount / 150) * 35));
+          return {
+            minutes: 0,
+            label: "No Wi-Fi (< ₱150)",
+            shortLabel: "NO WI-FI TIER",
+            maxDevices: 0,
+            progress: pct,
+            nextHint: `Add ₱${150 - totalAmount} to unlock 1.5 Hrs`,
+          };
+        }
+      }
+
+      // =========================================================================
+      // 3. BARISTA POS RENDERING & ACTIONS
+      // =========================================================================
+      function renderPosMenu() {
+        const grid = document.getElementById("pos-menu-grid");
+        grid.innerHTML = CAFE_MENU.map(
+          (item) => `
+        <button onclick="addToCart('${item.id}')"
+          class="text-left p-3 rounded-xl border border-latte-200 hover:border-amber-500 bg-white hover:bg-amber-50/40 transition flex items-center justify-between group cursor-pointer">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-lg shrink-0">${item.icon}</span>
+            <div class="truncate">
+              <div class="text-xs font-semibold text-espresso-900 truncate group-hover:text-amber-800">${item.name}</div>
+              <div class="text-[11px] text-stone-500 font-mono">₱${item.price}</div>
+            </div>
+          </div>
+          <span class="w-6 h-6 rounded-lg bg-latte-100 group-hover:bg-amber-600 group-hover:text-white text-espresso-800 flex items-center justify-center text-xs font-bold shrink-0 transition">
+            +
+          </span>
+        </button>
+      `,
+        ).join("");
+      }
+
+      function addToCart(itemId) {
+        const found = CAFE_MENU.find((i) => i.id === itemId);
+        if (!found) return;
+        const existing = cart.find((c) => c.id === itemId);
+        if (existing) {
+          existing.qty += 1;
+        } else {
+          cart.push({ ...found, qty: 1 });
+        }
+        renderCart();
+      }
+
+      function updateCartQty(itemId, delta) {
+        const idx = cart.findIndex((c) => c.id === itemId);
+        if (idx === -1) return;
+        cart[idx].qty += delta;
+        if (cart[idx].qty <= 0) {
+          cart.splice(idx, 1);
+        }
+        renderCart();
+      }
+
+      function clearCart() {
+        cart = [];
+        renderCart();
+      }
+
+      function applyPresetOrder(type) {
+        if (type === "solo") {
+          cart = [
+            { ...CAFE_MENU[0], qty: 1 }, // 165
+            { ...CAFE_MENU[5], qty: 1 }, // 120 -> 285 (3 Hrs)
+          ];
+        } else {
+          cart = [
+            { ...CAFE_MENU[3], qty: 1 }, // 260
+            { ...CAFE_MENU[2], qty: 1 }, // 185 -> 445 (5 Hrs + 2 Devs)
+          ];
+        }
+        renderCart();
+      }
+
+      function renderCart() {
+        const container = document.getElementById("pos-cart-items");
+        const total = cart.reduce(
+          (sum, item) => sum + item.price * item.qty,
+          0,
+        );
+        const tier = calculateWifiTier(total);
+
+        if (cart.length === 0) {
+          container.innerHTML = `<div class="text-center py-6 text-stone-400 italic">Tap menu items to build order</div>`;
+        } else {
+          container.innerHTML = cart
+            .map(
+              (item) => `
+          <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-latte-200">
+            <div class="min-w-0 pr-2">
+              <div class="font-medium text-espresso-900 truncate">${item.name}</div>
+              <div class="text-[10px] text-stone-500 font-mono">₱${item.price} × ${item.qty}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="updateCartQty('${item.id}', -1)" class="w-5 h-5 rounded bg-latte-100 hover:bg-latte-200 font-bold text-espresso-800">-</button>
+              <span class="font-mono font-bold w-4 text-center">${item.qty}</span>
+              <button onclick="updateCartQty('${item.id}', 1)" class="w-5 h-5 rounded bg-latte-100 hover:bg-latte-200 font-bold text-espresso-800">+</button>
+            </div>
+          </div>
+        `,
+            )
+            .join("");
+        }
+
+        document.getElementById("pos-cart-total").textContent =
+          `₱${total.toFixed(2)}`;
+        document.getElementById("pos-cart-wifi").textContent =
+          tier.minutes > 0 ? tier.label : "Below ₱150 min";
+        document.getElementById("pos-tier-badge").textContent = tier.label;
+        document.getElementById("pos-tier-badge").className =
+          tier.minutes > 0
+            ? "px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold"
+            : "px-2 py-0.5 rounded-md bg-stone-200 text-stone-700 font-bold";
+        document.getElementById("pos-tier-next").textContent = tier.nextHint;
+        document.getElementById("pos-tier-progress").style.width =
+          `${tier.progress}%`;
+      }
+
+      function generateToken() {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let code = "BM-";
+        for (let i = 0; i < 5; i++) {
+          code += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return code;
+      }
+
+      function generateRandomMac() {
+        const hex = () =>
+          Math.floor(Math.random() * 256)
+            .toString(16)
+            .padStart(2, "0")
+            .toUpperCase();
+        return `${hex()}:${hex()}:${hex()}:${hex()}:${hex()}:${hex()}`;
+      }
+
+      function completeOrderAndPrint() {
+        if (cart.length === 0) {
+          showToast(
+            "Add at least one café item before printing a receipt.",
+            "amber",
+          );
+          return;
+        }
+
+        const total = cart.reduce(
+          (sum, item) => sum + item.price * item.qty,
+          0,
+        );
+        const tier = calculateWifiTier(total);
+        const table = document.getElementById("pos-table-select").value;
+        orderCounter += 1;
+        const token = generateToken();
+
+        const newSession = {
+          token,
+          orderNum: `BM-${orderCounter}`,
+          table,
+          items: cart.map((c) => ({
+            name: c.name,
+            qty: c.qty,
+            price: c.price,
+          })),
+          initialSpend: total,
+          totalSpend: total,
+          recoveredSpend: 0,
+          totalMinutesAllowed: tier.minutes,
+          remainingSeconds: tier.minutes * 60,
+          maxDevices: tier.maxDevices,
+          macAddress: generateRandomMac(),
+          reorders: [],
+        };
+
+        // Replace existing session at same table if any, or prepend
+        sessions = [newSession, ...sessions.filter((s) => s.table !== table)];
+        latestReceiptToken = token;
+        activePortalToken = token;
+
+        renderThermalReceipt(newSession);
+        syncPortalSessionSelector();
+        renderPortal();
+        renderOwnerDashboard();
+
+        showToast(
+          `Receipt ${newSession.orderNum} printed with QR Token ${token} (${tier.label})`,
+          "emerald",
+        );
+      }
+
+      // =========================================================================
+      // 4. REAL SCANNABLE QR CODE & THERMAL RECEIPT RENDERER
+      // =========================================================================
+      function renderThermalReceipt(session) {
+        const tier = calculateWifiTier(session.totalSpend);
+        const portalUrl = `https://brewmeter.vercel.app/connect?token=${session.token}`;
+
+        document.getElementById("rcpt-meta").textContent =
+          `OR #${session.orderNum} • ${session.table}`;
+        document.getElementById("rcpt-items").innerHTML = session.items
+          .map(
+            (i) => `
+        <div class="flex justify-between">
+          <span>${i.qty}x ${i.name}</span>
+          <span>₱${(i.price * i.qty).toFixed(2)}</span>
+        </div>
+      `,
+          )
+          .join("");
+
+        document.getElementById("rcpt-total").textContent =
+          `₱${session.totalSpend.toFixed(2)}`;
+        document.getElementById("rcpt-wifi-tier").textContent = tier.shortLabel;
+        document.getElementById("rcpt-token-display").textContent =
+          `TOKEN: ${session.token}`;
+        document.getElementById("rcpt-url-display").textContent = portalUrl;
+
+        // Render genuine, scannable QR Code using QRious canvas library
+        const canvas = document.getElementById("receipt-qr-canvas");
+        if (window.QRious && canvas) {
+          new QRious({
+            element: canvas,
+            value: portalUrl,
+            size: 138,
+            level: "M", // Medium error correction for thermal receipt durability
+            foreground: "#1C1917",
+            background: "#FFFFFF",
+          });
+        }
+
+        // Update JSON Payload Telemetry Inspector
+        const payloadObj = {
+          token: session.token,
+          portal_url: portalUrl,
+          table_id: session.table,
+          spend_php: session.totalSpend,
+          unlocked_minutes: session.totalMinutesAllowed,
+          max_concurrent_macs: session.maxDevices,
+          router_policy: "OMADA_CAPTIVE_RADIUS_DYNAMIC",
+        };
+        document.getElementById("qr-json-payload").textContent = JSON.stringify(
+          payloadObj,
+          null,
+          2,
+        );
+      }
+
+      function simulateScanCurrentReceipt() {
+        activePortalToken = latestReceiptToken;
+        syncPortalSessionSelector();
+        renderPortal();
+        const phoneEl = document.getElementById("portal-timer-card");
+        phoneEl.classList.add("ring-2", "ring-emerald-400");
+        setTimeout(
+          () => phoneEl.classList.remove("ring-2", "ring-emerald-400"),
+          900,
+        );
+        showToast(
+          `Scanned QR ${latestReceiptToken}! Captive Portal session loaded.`,
+          "emerald",
+        );
+      }
+
+      // =========================================================================
+      // 5. GUEST MOBILE CAPTIVE PORTAL & IN-SEAT REORDER UPSELLS
+      // =========================================================================
+      function syncPortalSessionSelector() {
+        const sel = document.getElementById("portal-session-selector");
+        sel.innerHTML = sessions
+          .map(
+            (s) => `
+        <option value="${s.token}" ${s.token === activePortalToken ? "selected" : ""}>
+          ${s.table} (${s.token})
+        </option>
+      `,
+          )
+          .join("");
+      }
+
+      function selectPortalSession(token) {
+        activePortalToken = token;
+        renderPortal();
+      }
+
+      function formatSeconds(sec) {
+        if (sec <= 0) return "00:00:00";
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const s = sec % 60;
+        return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+
+      function renderPortal() {
+        const session =
+          sessions.find((s) => s.token === activePortalToken) || sessions[0];
+        if (!session) return;
+
+        document.getElementById("portal-table-pill").textContent =
+          session.table;
+        document.getElementById("portal-token-pill").textContent =
+          session.token;
+        document.getElementById("portal-total-spend").textContent =
+          `₱${session.totalSpend.toFixed(0)}`;
+        document.getElementById("portal-device-lock").innerHTML = `
+        <i data-lucide="shield-check" class="w-3 h-3 text-emerald-400"></i>
+        Device MAC Locked (1/${Math.max(1, session.maxDevices)})
+      `;
+
+        const countdownEl = document.getElementById("portal-countdown");
+        const barEl = document.getElementById("portal-time-bar");
+        const alertBox = document.getElementById("portal-low-time-alert");
+        const alertTitle = document.getElementById("portal-alert-title");
+        const alertDesc = document.getElementById("portal-alert-desc");
+        const statusLabel = document.getElementById("portal-status-label");
+
+        countdownEl.textContent = formatSeconds(session.remainingSeconds);
+
+        const totalAllowedSec = Math.max(1, session.totalMinutesAllowed * 60);
+        const pct = Math.max(
+          0,
+          Math.min(
+            100,
+            Math.round((session.remainingSeconds / totalAllowedSec) * 100),
+          ),
+        );
+        barEl.style.width = `${pct}%`;
+
+        if (session.remainingSeconds <= 0) {
+          statusLabel.textContent = "Wi-Fi Session Paused (Time Expired)";
+          countdownEl.className =
+            "font-mono text-3xl sm:text-4xl font-extrabold text-red-400 tracking-tight";
+          barEl.className = "h-full bg-red-500 transition-all duration-500";
+          alertBox.classList.remove("hidden");
+          alertTitle.textContent = "Your receipt Wi-Fi time has ended";
+          alertDesc.textContent =
+            "No need to pack up! Order a drink or snack below to instantly resume high-speed internet.";
+        } else if (session.remainingSeconds <= 900) {
+          // Under 15 minutes remaining -> Trigger gentle upsell nudge
+          statusLabel.textContent = "Low Time Warning (< 15 Mins Left)";
+          countdownEl.className =
+            "font-mono text-3xl sm:text-4xl font-extrabold text-amber-400 tracking-tight";
+          barEl.className = "h-full bg-amber-500 transition-all duration-500";
+          alertBox.classList.remove("hidden");
+          alertTitle.textContent = "12 minutes left on your study session!";
+          alertDesc.textContent =
+            "Tap any 1-tap snack or refill below—we’ll bring it to your seat and add +1 to +2 hours immediately.";
+        } else {
+          statusLabel.textContent = "Remaining High-Speed Access";
+          countdownEl.className =
+            "font-mono text-3xl sm:text-4xl font-extrabold text-white tracking-tight";
+          barEl.className = "h-full bg-emerald-500 transition-all duration-500";
+          alertBox.classList.add("hidden");
+        }
+
+        // Render 1-Tap In-Seat Upsell Cards
+        const upsellList = document.getElementById("portal-upsell-list");
+        upsellList.innerHTML = PORTAL_UPSELLS.map(
+          (u) => `
+        <div class="bg-white rounded-xl p-3 border border-latte-200 hover:border-amber-500 shadow-xs transition flex items-center justify-between gap-2.5">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <span class="text-xl mt-0.5 shrink-0">${u.icon}</span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-bold text-espresso-900">${u.name}</span>
+                <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono font-bold text-[9px]">${u.badge}</span>
+              </div>
+              <p class="text-[10px] text-stone-500 truncate mt-0.5">${u.desc}</p>
+            </div>
+          </div>
+          <button onclick="triggerInSeatReorder('${u.id}')"
+            class="px-2.5 py-2 rounded-lg bg-espresso-900 hover:bg-amber-600 text-white text-xs font-bold shrink-0 transition cursor-pointer shadow-xs">
+            + ₱${u.price}
+          </button>
+        </div>
+      `,
+        ).join("");
+
+        lucide.createIcons();
+      }
+
+      function fastForwardToLowTime() {
+        const session = sessions.find((s) => s.token === activePortalToken);
+        if (!session) return;
+        session.remainingSeconds = 12 * 60; // 12 minutes left
+        renderPortal();
+        renderOwnerDashboard();
+        showToast(
+          `Fast-forwarded ${session.table} to 12 mins remaining — Upsell prompt triggered!`,
+          "amber",
+        );
+      }
+
+      function simulateExpireSession() {
+        const session = sessions.find((s) => s.token === activePortalToken);
+        if (!session) return;
+        session.remainingSeconds = 0;
+        renderPortal();
+        renderOwnerDashboard();
+        showToast(
+          `${session.table} Wi-Fi paused by router. Reorder in portal to resume!`,
+          "amber",
+        );
+      }
+
+      function triggerInSeatReorder(upsellId) {
+        const session = sessions.find((s) => s.token === activePortalToken);
+        const upsell = PORTAL_UPSELLS.find((u) => u.id === upsellId);
+        if (!session || !upsell) return;
+
+        // Extend Wi-Fi time & add revenue
+        session.remainingSeconds += upsell.addMinutes * 60;
+        session.totalMinutesAllowed += upsell.addMinutes;
+        session.totalSpend += upsell.price;
+        session.recoveredSpend += upsell.price;
+        session.items.push({
+          name: `${upsell.name} (In-Seat QR)`,
+          qty: 1,
+          price: upsell.price,
+        });
+        session.reorders.unshift({
+          item: upsell.name,
+          price: upsell.price,
+          addMinutes: upsell.addMinutes,
+          time: "Just now",
+        });
+
+        // Update thermal receipt if it's the active one
+        if (session.token === latestReceiptToken) {
+          renderThermalReceipt(session);
+        }
+
+        renderPortal();
+        renderOwnerDashboard();
+        showToast(
+          `+${upsell.addMinutes} mins Wi-Fi added for ${session.table}! Barista notified to deliver ${upsell.name}.`,
+          "emerald",
+        );
+      }
+
+      // =========================================================================
+      // 6. OWNER ROI ANALYTICS & ROUTER TELEMETRY DASHBOARD
+      // =========================================================================
+      function renderOwnerDashboard() {
+        const totalRecovered = sessions.reduce(
+          (sum, s) => sum + s.recoveredSpend,
+          0,
+        );
+        const totalSales = sessions.reduce((sum, s) => sum + s.totalSpend, 0);
+        const totalHours = sessions.reduce(
+          (sum, s) => sum + s.totalMinutesAllowed / 60,
+          0,
+        );
+        const yieldPerHour =
+          totalHours > 0 ? Math.round(totalSales / totalHours) : 0;
+        const sessionsWithReorders = sessions.filter(
+          (s) => s.reorders.length > 0,
+        ).length;
+        const conversionRate =
+          sessions.length > 0
+            ? ((sessionsWithReorders / sessions.length) * 100).toFixed(1)
+            : "0.0";
+
+        document.getElementById("active-sessions-badge").textContent =
+          sessions.length;
+        document.getElementById("kpi-recovered-rev").textContent =
+          `₱${totalRecovered.toFixed(2)}`;
+        document.getElementById("kpi-total-sales").textContent =
+          `₱${totalSales.toFixed(2)}`;
+        document.getElementById("kpi-yield-hr").textContent =
+          `₱${yieldPerHour}/hr`;
+        document.getElementById("kpi-conversion").textContent =
+          `${conversionRate}%`;
+
+        // Router Sessions Table
+        const tbody = document.getElementById("owner-sessions-tbody");
+        tbody.innerHTML = sessions
+          .map((s) => {
+            const isExpired = s.remainingSeconds <= 0;
+            const isLow = s.remainingSeconds > 0 && s.remainingSeconds <= 900;
+            const timeBadgeClass = isExpired
+              ? "bg-red-100 text-red-700"
+              : isLow
+                ? "bg-amber-100 text-amber-800"
+                : "bg-emerald-100 text-emerald-800";
+
+            return `
+          <tr class="hover:bg-latte-50/70 transition">
+            <td class="py-3 px-4 font-bold text-espresso-900">${s.table}</td>
+            <td class="py-3 px-4 font-mono text-amber-700 font-semibold">${s.token}</td>
+            <td class="py-3 px-4 font-mono text-stone-500 text-[11px]">${s.macAddress}</td>
+            <td class="py-3 px-4 font-bold text-espresso-900">₱${s.totalSpend.toFixed(0)}</td>
+            <td class="py-3 px-4">
+              ${
+                s.reorders.length > 0
+                  ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">+${s.reorders.length} (+₱${s.recoveredSpend})</span>`
+                  : `<span class="text-stone-400">None yet</span>`
+              }
+            </td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-0.5 rounded font-mono font-bold ${timeBadgeClass}">
+                ${formatSeconds(s.remainingSeconds)}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="openSessionInPortal('${s.token}')"
+                class="text-xs font-semibold text-amber-700 hover:text-amber-900 underline">
+                Inspect Portal
+              </button>
+            </td>
+          </tr>
+        `;
+          })
+          .join("");
+
+        // Reorder Feed
+        const allReorders = sessions.flatMap((s) =>
+          s.reorders.map((r) => ({ ...r, table: s.table, token: s.token })),
+        );
+
+        const feedEl = document.getElementById("owner-reorder-feed");
+        if (allReorders.length === 0) {
+          feedEl.innerHTML = `<div class="text-xs text-stone-400 italic py-4 text-center">No in-seat QR reorders yet. Trigger one from the Guest Portal!</div>`;
+        } else {
+          feedEl.innerHTML = allReorders
+            .map(
+              (r) => `
+          <div class="p-3 rounded-xl bg-latte-50 border border-latte-200 flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded bg-espresso-900 text-white font-bold text-[10px]">${r.table}</span>
+                <span class="text-xs font-bold text-espresso-900">${r.item}</span>
+              </div>
+              <div class="text-[11px] text-emerald-700 font-medium mt-0.5">
+                +₱${r.price} • Added +${r.addMinutes} mins Wi-Fi
+              </div>
+            </div>
+            <span class="text-[10px] text-stone-400 shrink-0">${r.time}</span>
+          </div>
+        `,
+            )
+            .join("");
+        }
+      }
+
+      function openSessionInPortal(token) {
+        activePortalToken = token;
+        syncPortalSessionSelector();
+        renderPortal();
+        switchMainView("split");
+      }
+
+      // =========================================================================
+      // 7. NAVIGATION, LIVE TICKER & UTILITIES
+      // =========================================================================
+      function switchMainView(viewName) {
+        const splitEl = document.getElementById("view-split");
+        const ownerEl = document.getElementById("view-owner");
+        const tabSplit = document.getElementById("tab-split");
+        const tabOwner = document.getElementById("tab-owner");
+
+        if (viewName === "split") {
+          splitEl.classList.remove("hidden");
+          ownerEl.classList.add("hidden");
+          tabSplit.className =
+            "view-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 bg-amber-600 text-white shadow";
+          tabOwner.className =
+            "view-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 text-stone-400 hover:text-white";
+        } else {
+          splitEl.classList.add("hidden");
+          ownerEl.classList.remove("hidden");
+          tabOwner.className =
+            "view-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 bg-amber-600 text-white shadow";
+          tabSplit.className =
+            "view-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 text-stone-400 hover:text-white";
+          renderOwnerDashboard();
+        }
+      }
+
+      function toggleGuideModal(show) {
+        const modal = document.getElementById("guide-modal");
+        if (show) {
+          modal.classList.remove("hidden");
+        } else {
+          modal.classList.add("hidden");
+        }
+      }
+
+      function showToast(message, tone = "emerald") {
+        const container = document.getElementById("toast-container");
+        const toast = document.createElement("div");
+        const bg =
+          tone === "emerald"
+            ? "bg-espresso-900 border-emerald-500/50 text-white"
+            : "bg-espresso-900 border-amber-500/50 text-amber-100";
+        toast.className = `${bg} border px-4 py-3 rounded-xl shadow-xl text-xs font-medium flex items-center gap-2.5 max-w-sm transition-all duration-300`;
+        toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full ${tone === "emerald" ? "bg-emerald-400" : "bg-amber-400"} shrink-0"></span>
+        <span>${message}</span>
+      `;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = "0";
+          toast.style.transform = "translateY(8px)";
+          setTimeout(() => toast.remove(), 300);
+        }, 3600);
+      }
+
+      // Real-time 1-second countdown ticker for all active Wi-Fi sessions
+      setInterval(() => {
+        let anyTicked = false;
+        sessions.forEach((s) => {
+          if (s.remainingSeconds > 0) {
+            s.remainingSeconds -= 1;
+            anyTicked = true;
+          }
+        });
+        if (anyTicked) {
+          renderPortal();
+          if (
+            !document.getElementById("view-owner").classList.contains("hidden")
+          ) {
+            renderOwnerDashboard();
+          }
+        }
+      }, 1000);
+
+      // Initialize App on Load
+      window.addEventListener("DOMContentLoaded", () => {
+        renderPosMenu();
+        renderCart();
+        renderThermalReceipt(sessions[0]);
+        syncPortalSessionSelector();
+        renderPortal();
+        renderOwnerDashboard();
+        lucide.createIcons();
+      });
+    </script>
+  </body>
+</html>
