@@ -1501,7 +1501,7 @@
       // =========================================================================
       function renderThermalReceipt(session) {
         const tier = calculateWifiTier(session.totalSpend);
-        const portalUrl = `https://brewmeter.vercel.app/connect?token=${session.token}`;
+        const portalUrl = `https://brew-meter.vercel.app/connect?token=${session.token}`;
 
         document.getElementById("rcpt-meta").textContent =
           `OR #${session.orderNum} • ${session.table}`;
