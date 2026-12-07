@@ -263,15 +263,14 @@
             class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-600 text-white font-bold text-[11px]"
             >1</span
           >
-          <span>Ring up an order on the <strong>Barista POS</strong></span>
+          <span>Enter your <strong>Wi-Fi SSID & Password</strong> below</span>
           <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-stone-400"></i>
           <span
             class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-600 text-white font-bold text-[11px]"
             >2</span
           >
           <span
-            >Scan the <strong>Receipt QR Code</strong> with your phone
-            camera</span
+            >Scan the <strong>Receipt QR Code</strong> to auto-join Wi-Fi</span
           >
           <i
             data-lucide="arrow-right"
@@ -282,12 +281,14 @@
             >3</span
           >
           <span class="hidden sm:inline"
-            >Test <strong>Low-Time Upsell</strong> on the Guest Phone</span
+            >Switch to <strong>Portal Timer QR</strong> to test countdown</span
           >
         </div>
         <div class="flex items-center gap-2">
-          <span class="text-stone-500 font-mono text-[11px]"
-            >Router: TP-Link Omada OC200 (Connected)</span
+          <span
+            class="text-stone-500 font-mono text-[11px]"
+            id="banner-ssid-status"
+            >Wi-Fi Target: HUAWEI-zCAS</span
           >
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
         </div>
@@ -505,9 +506,119 @@
             </div>
           </div>
 
-          <!-- GENERATED THERMAL RECEIPT PREVIEW -->
-          <div class="bg-latte-100/80 rounded-2xl border border-latte-200 p-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <!-- WI-FI AUTO-CONNECT SETTINGS + GENERATED THERMAL RECEIPT -->
+          <div
+            class="bg-latte-100/80 rounded-2xl border border-latte-200 p-5 space-y-4"
+          >
+            <!-- Wi-Fi Credentials Config Card -->
+            <div
+              class="bg-white rounded-xl border border-latte-200 p-4 shadow-xs"
+            >
+              <div
+                class="flex flex-wrap items-center justify-between gap-2 mb-3"
+              >
+                <div class="flex items-center gap-2">
+                  <div
+                    class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center"
+                  >
+                    <i data-lucide="wifi" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h3
+                      class="font-display font-bold text-xs sm:text-sm text-espresso-900"
+                    >
+                      Local Wi-Fi Auto-Connect Credentials
+                    </h3>
+                    <p class="text-[11px] text-stone-500">
+                      Scanning the QR code below will immediately join this
+                      Wi-Fi network on your phone
+                    </p>
+                  </div>
+                </div>
+
+                <!-- QR Mode Switcher -->
+                <div
+                  class="flex items-center bg-latte-100 p-1 rounded-lg border border-latte-200 text-[11px]"
+                >
+                  <button
+                    id="qr-mode-wifi-btn"
+                    onclick="setQrMode('wifi')"
+                    class="px-2.5 py-1 rounded-md font-bold bg-emerald-600 text-white shadow-xs transition cursor-pointer"
+                  >
+                    Auto-Join Wi-Fi QR
+                  </button>
+                  <button
+                    id="qr-mode-portal-btn"
+                    onclick="setQrMode('portal')"
+                    class="px-2.5 py-1 rounded-md font-semibold text-stone-600 hover:text-espresso-900 transition cursor-pointer"
+                  >
+                    Portal Timer QR
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label
+                    class="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1"
+                  >
+                    Wi-Fi Name (SSID)
+                  </label>
+                  <input
+                    type="text"
+                    id="wifi-ssid-input"
+                    value="HUAWEI-zCAS"
+                    oninput="updateWifiSettings()"
+                    placeholder="e.g. HUAWEI-zCAS"
+                    class="w-full px-3 py-1.5 rounded-lg border border-latte-300 bg-latte-50 text-xs font-mono font-semibold text-espresso-900 focus:outline-none focus:border-amber-600"
+                  />
+                </div>
+                <div>
+                  <label
+                    class="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1"
+                  >
+                    Wi-Fi Password
+                  </label>
+                  <div class="relative">
+                    <input
+                      type="password"
+                      id="wifi-pass-input"
+                      value="taBDD5dm"
+                      oninput="updateWifiSettings()"
+                      placeholder="Enter your Wi-Fi password"
+                      class="w-full px-3 py-1.5 pr-12 rounded-lg border border-latte-300 bg-latte-50 text-xs font-mono font-semibold text-espresso-900 focus:outline-none focus:border-amber-600"
+                    />
+                    <button
+                      type="button"
+                      onclick="toggleWifiPassVisibility()"
+                      id="toggle-pass-btn"
+                      class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-amber-700 hover:text-amber-900"
+                    >
+                      Show
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label
+                    class="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1"
+                  >
+                    Security Type
+                  </label>
+                  <select
+                    id="wifi-sec-input"
+                    onchange="updateWifiSettings()"
+                    class="w-full px-3 py-1.5 rounded-lg border border-latte-300 bg-latte-50 text-xs font-mono font-semibold text-espresso-900 focus:outline-none focus:border-amber-600"
+                  >
+                    <option value="WPA" selected>WPA / WPA2 / WPA3</option>
+                    <option value="WEP">WEP</option>
+                    <option value="nopass">Open (No Password)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Thermal Receipt Header & Actions -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <i data-lucide="receipt" class="w-4 h-4 text-amber-700"></i>
                 <h3 class="font-display font-bold text-sm text-espresso-900">
@@ -563,7 +674,7 @@
 
                 <div class="flex justify-between font-bold text-xs mb-1">
                   <span>TOTAL PAID</span>
-                  <span id="rcpt-total">₱345.00</span>
+                  <span id="rcpt-total">₱360.00</span>
                 </div>
                 <div
                   class="flex justify-between text-[11px] text-emerald-700 font-bold mb-3"
@@ -577,9 +688,10 @@
                   class="bg-stone-50 border border-stone-200 rounded-lg p-3 text-center"
                 >
                   <div
-                    class="text-[10px] font-bold uppercase tracking-wider text-stone-700 mb-2"
+                    id="rcpt-qr-heading"
+                    class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-2"
                   >
-                    Scan for High-Speed Wi-Fi
+                    Scan to Auto-Connect Wi-Fi
                   </div>
                   <div class="flex justify-center">
                     <canvas
@@ -591,21 +703,20 @@
                     class="mt-2 text-[10px] font-bold text-espresso-900"
                     id="rcpt-token-display"
                   >
-                    TOKEN: BM-8F92A
+                    SSID: HUAWEI-zCAS • TOKEN: BM-8F92A
                   </div>
                   <div
                     class="text-[9px] text-stone-500 break-all mt-0.5"
                     id="rcpt-url-display"
                   >
-                    https://brew-meter.vercel.app/?token=BM-8F92A
+                    WIFI:T:WPA;S:HUAWEI-zCAS;P:••••;;
                   </div>
                 </div>
 
                 <div
                   class="text-center text-[10px] text-stone-500 mt-3 pt-2 border-t border-dashed border-stone-300"
                 >
-                  Need extra hours? Scan QR anytime to order snacks from your
-                  seat!
+                  Point phone camera at QR to connect instantly!
                 </div>
               </div>
 
@@ -616,16 +727,22 @@
                 <div
                   class="flex items-center justify-between text-[11px] text-amber-400 font-bold uppercase tracking-wider mb-2"
                 >
-                  <span>Live QR Payload & Router RADIUS Hook</span>
+                  <span>Live QR Payload Inspector</span>
                   <span
                     class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px]"
-                    >200 OK</span
+                    id="payload-mode-pill"
+                    >WIFI_AUTO_JOIN</span
                   >
                 </div>
-                <p class="text-[11px] text-stone-400 mb-3 font-sans">
-                  Unlike static Wi-Fi passwords that get shared across tables,
-                  BrewMeter encodes a single-use cryptographic session URL onto
-                  the receipt:
+                <p
+                  class="text-[11px] text-stone-400 mb-3 font-sans"
+                  id="payload-mode-desc"
+                >
+                  In <strong>Auto-Join Wi-Fi</strong> mode, your phone's native
+                  camera recognizes the standard
+                  <code class="text-amber-300">WIFI:</code> schema and joins
+                  <strong>HUAWEI-zCAS</strong> immediately without typing a
+                  password.
                 </p>
                 <pre
                   id="qr-json-payload"
@@ -634,11 +751,8 @@
                 <div
                   class="mt-3 flex items-center justify-between text-[11px] text-stone-400"
                 >
-                  <span
-                    >Error Correction:
-                    <strong>Level M (15%)</strong> (Smudge-safe)</span
-                  >
-                  <span>MAC Lock: <strong>Active</strong></span>
+                  <span>Error Correction: <strong>Level M (15%)</strong></span>
+                  <span>Camera Auto-Join: <strong>Ready</strong></span>
                 </div>
               </div>
             </div>
@@ -699,8 +813,11 @@
                           <i data-lucide="wifi" class="w-4 h-4 text-white"></i>
                         </div>
                         <div>
-                          <div class="text-xs font-bold leading-tight">
-                            BrewMeter_Study_5G
+                          <div
+                            class="text-xs font-bold leading-tight"
+                            id="portal-ssid-title"
+                          >
+                            HUAWEI-zCAS
                           </div>
                           <div
                             class="text-[10px] text-emerald-400 flex items-center gap-1"
@@ -847,7 +964,7 @@
                     <span
                       >Current Table Spend:
                       <strong id="portal-total-spend" class="text-espresso-900"
-                        >₱345</strong
+                        >₱360</strong
                       ></span
                     >
                     <span class="text-emerald-700 font-semibold"
@@ -1082,17 +1199,19 @@
         >
           <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
             <div class="font-bold text-amber-900 mb-1">
-              Why not a static Wi-Fi QR code?
+              Two QR Modes Built Into This Prototype:
             </div>
             <p class="text-amber-800 text-xs">
-              A standard Wi-Fi QR code (<code class="bg-amber-100 px-1 rounded"
-                >WIFI:S:Cafe;P:pass123;;</code
-              >) gives away the permanent password. BrewMeter encodes a
-              <strong>unique receipt URL</strong> (<code
+              1. <strong>Auto-Join Wi-Fi QR</strong> (<code
+                class="bg-amber-100 px-1 rounded"
+                >WIFI:T:WPA;S:HUAWEI-zCAS;P:...;;</code
+              >) lets your phone camera immediately connect to your Wi-Fi
+              network.<br />
+              2. <strong>Portal Timer QR</strong> (<code
                 class="bg-amber-100 px-1 rounded"
                 >https://brew-meter.vercel.app/?token=BM-8F92A</code
-              >) that opens a Captive Portal and authorizes only that guest's
-              device MAC address for the exact minutes they paid for.
+              >) opens the Captive Portal countdown & 1-tap snack reorder
+              screen.
             </p>
           </div>
 
@@ -1248,6 +1367,7 @@
       ];
 
       let orderCounter = 1042;
+      let qrMode = "wifi"; // 'wifi' (auto-connect) or 'portal' (timer URL)
 
       let sessions = [
         {
@@ -1298,7 +1418,100 @@
       let latestReceiptToken = "BM-8F92A";
 
       // =========================================================================
-      // 2. SPEND-TO-WI-FI TIER CALCULATION ENGINE
+      // 2. WI-FI AUTO-JOIN STRING BUILDER & CREDENTIAL PERSISTENCE
+      // =========================================================================
+      function escapeWifiField(str) {
+        return String(str).replace(/([\\;,:"])/g, "\\$1");
+      }
+
+      function buildWifiAutoJoinString() {
+        const ssid = (
+          document.getElementById("wifi-ssid-input")?.value || "HUAWEI-zCAS"
+        ).trim();
+        const pass = document.getElementById("wifi-pass-input")?.value || "";
+        const sec = document.getElementById("wifi-sec-input")?.value || "WPA";
+
+        if (sec === "nopass" || !pass) {
+          return `WIFI:T:nopass;S:${escapeWifiField(ssid)};;`;
+        }
+        return `WIFI:T:${sec};S:${escapeWifiField(ssid)};P:${escapeWifiField(pass)};;`;
+      }
+
+      function setQrMode(mode) {
+        qrMode = mode;
+        const wifiBtn = document.getElementById("qr-mode-wifi-btn");
+        const portalBtn = document.getElementById("qr-mode-portal-btn");
+
+        if (mode === "wifi") {
+          wifiBtn.className =
+            "px-2.5 py-1 rounded-md font-bold bg-emerald-600 text-white shadow-xs transition cursor-pointer";
+          portalBtn.className =
+            "px-2.5 py-1 rounded-md font-semibold text-stone-600 hover:text-espresso-900 transition cursor-pointer";
+        } else {
+          portalBtn.className =
+            "px-2.5 py-1 rounded-md font-bold bg-amber-600 text-white shadow-xs transition cursor-pointer";
+          wifiBtn.className =
+            "px-2.5 py-1 rounded-md font-semibold text-stone-600 hover:text-espresso-900 transition cursor-pointer";
+        }
+
+        const currentSession =
+          sessions.find((s) => s.token === latestReceiptToken) || sessions[0];
+        renderThermalReceipt(currentSession);
+      }
+
+      function updateWifiSettings() {
+        const ssid = (
+          document.getElementById("wifi-ssid-input").value || "HUAWEI-zCAS"
+        ).trim();
+        const pass = document.getElementById("wifi-pass-input").value;
+        const sec = document.getElementById("wifi-sec-input").value;
+
+        localStorage.setItem("brewmeter_wifi_ssid", ssid);
+        localStorage.setItem("brewmeter_wifi_pass", pass);
+        localStorage.setItem("brewmeter_wifi_sec", sec);
+
+        document.getElementById("banner-ssid-status").textContent =
+          `Wi-Fi Target: ${ssid}`;
+        document.getElementById("portal-ssid-title").textContent = ssid;
+
+        const currentSession =
+          sessions.find((s) => s.token === latestReceiptToken) || sessions[0];
+        renderThermalReceipt(currentSession);
+      }
+
+      function toggleWifiPassVisibility() {
+        const input = document.getElementById("wifi-pass-input");
+        const btn = document.getElementById("toggle-pass-btn");
+        if (input.type === "password") {
+          input.type = "text";
+          btn.textContent = "Hide";
+        } else {
+          input.type = "password";
+          btn.textContent = "Show";
+        }
+      }
+
+      function loadSavedWifiSettings() {
+        const savedSsid = localStorage.getItem("brewmeter_wifi_ssid");
+        const savedPass = localStorage.getItem("brewmeter_wifi_pass");
+        const savedSec = localStorage.getItem("brewmeter_wifi_sec");
+
+        if (savedSsid !== null)
+          document.getElementById("wifi-ssid-input").value = savedSsid;
+        if (savedPass !== null)
+          document.getElementById("wifi-pass-input").value = savedPass;
+        if (savedSec !== null)
+          document.getElementById("wifi-sec-input").value = savedSec;
+
+        const currentSsid =
+          document.getElementById("wifi-ssid-input").value || "HUAWEI-zCAS";
+        document.getElementById("banner-ssid-status").textContent =
+          `Wi-Fi Target: ${currentSsid}`;
+        document.getElementById("portal-ssid-title").textContent = currentSsid;
+      }
+
+      // =========================================================================
+      // 3. SPEND-TO-WI-FI TIER CALCULATION ENGINE
       // =========================================================================
       function calculateWifiTier(totalAmount) {
         if (totalAmount >= 400) {
@@ -1342,7 +1555,7 @@
       }
 
       // =========================================================================
-      // 3. BARISTA POS RENDERING & ACTIONS
+      // 4. BARISTA POS RENDERING & ACTIONS
       // =========================================================================
       function renderPosMenu() {
         const grid = document.getElementById("pos-menu-grid");
@@ -1516,13 +1729,13 @@
         renderOwnerDashboard();
 
         showToast(
-          `Receipt ${newSession.orderNum} printed with QR Token ${token} (${tier.label})`,
+          `Receipt ${newSession.orderNum} printed! Scan QR to join Wi-Fi.`,
           "emerald",
         );
       }
 
       // =========================================================================
-      // 4. REAL SCANNABLE QR CODE & THERMAL RECEIPT RENDERER
+      // 5. REAL SCANNABLE QR CODE & THERMAL RECEIPT RENDERER
       // =========================================================================
       function buildSelfContainedQrUrl(session) {
         const baseUrl = window.location.origin + window.location.pathname;
@@ -1538,7 +1751,19 @@
 
       function renderThermalReceipt(session) {
         const tier = calculateWifiTier(session.totalSpend);
-        const portalUrl = buildSelfContainedQrUrl(session);
+        const ssid = (
+          document.getElementById("wifi-ssid-input")?.value || "HUAWEI-zCAS"
+        ).trim();
+        const pass = document.getElementById("wifi-pass-input")?.value || "";
+
+        const qrPayloadValue =
+          qrMode === "wifi"
+            ? buildWifiAutoJoinString()
+            : buildSelfContainedQrUrl(session);
+
+        const maskedWifiDisplay = pass
+          ? `WIFI:T:WPA;S:${ssid};P:${"•".repeat(Math.min(pass.length, 8))};;`
+          : `WIFI:T:nopass;S:${ssid};;`;
 
         document.getElementById("rcpt-meta").textContent =
           `OR #${session.orderNum} • ${session.table}`;
@@ -1556,36 +1781,74 @@
         document.getElementById("rcpt-total").textContent =
           `₱${session.totalSpend.toFixed(2)}`;
         document.getElementById("rcpt-wifi-tier").textContent = tier.shortLabel;
-        document.getElementById("rcpt-token-display").textContent =
-          `TOKEN: ${session.token}`;
-        document.getElementById("rcpt-url-display").textContent = portalUrl;
+
+        const headingEl = document.getElementById("rcpt-qr-heading");
+        if (qrMode === "wifi") {
+          headingEl.textContent = "Scan to Auto-Connect Wi-Fi";
+          headingEl.className =
+            "text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-2";
+          document.getElementById("rcpt-token-display").textContent =
+            `NETWORK: ${ssid}`;
+          document.getElementById("rcpt-url-display").textContent =
+            maskedWifiDisplay;
+        } else {
+          headingEl.textContent = "Scan for Wi-Fi Timer Portal";
+          headingEl.className =
+            "text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-2";
+          document.getElementById("rcpt-token-display").textContent =
+            `TOKEN: ${session.token}`;
+          document.getElementById("rcpt-url-display").textContent =
+            qrPayloadValue;
+        }
 
         const canvas = document.getElementById("receipt-qr-canvas");
         if (window.QRious && canvas) {
           new QRious({
             element: canvas,
-            value: portalUrl,
-            size: 148,
+            value: qrPayloadValue,
+            size: 152,
             level: "M",
             foreground: "#1C1917",
             background: "#FFFFFF",
           });
         }
 
-        const payloadObj = {
-          token: session.token,
-          portal_url: portalUrl,
-          table_id: session.table,
-          spend_php: session.totalSpend,
-          unlocked_minutes: session.totalMinutesAllowed,
-          max_concurrent_macs: session.maxDevices,
-          router_policy: "OMADA_CAPTIVE_RADIUS_DYNAMIC",
-        };
-        document.getElementById("qr-json-payload").textContent = JSON.stringify(
-          payloadObj,
-          null,
-          2,
-        );
+        // Update Payload Inspector
+        document.getElementById("payload-mode-pill").textContent =
+          qrMode === "wifi" ? "WIFI_AUTO_JOIN" : "PORTAL_SESSION_URL";
+
+        const descEl = document.getElementById("payload-mode-desc");
+        if (qrMode === "wifi") {
+          descEl.innerHTML = `Your phone camera detects the native <code class="text-amber-300">WIFI:</code> payload and immediately connects to <strong>${ssid}</strong> without typing a password.`;
+          document.getElementById("qr-json-payload").textContent =
+            JSON.stringify(
+              {
+                qr_type: "NATIVE_WIFI_AUTO_CONNECT",
+                ssid: ssid,
+                password_set: Boolean(pass),
+                raw_qr_string: maskedWifiDisplay,
+                linked_receipt_token: session.token,
+                unlocked_minutes: session.totalMinutesAllowed,
+              },
+              null,
+              2,
+            );
+        } else {
+          descEl.innerHTML = `Opens the <strong>BrewMeter Captive Portal</strong> directly on your phone with your table's live Wi-Fi countdown and 1-tap snack reorders.`;
+          document.getElementById("qr-json-payload").textContent =
+            JSON.stringify(
+              {
+                qr_type: "CAPTIVE_PORTAL_URL",
+                token: session.token,
+                portal_url: qrPayloadValue,
+                table_id: session.table,
+                spend_php: session.totalSpend,
+                unlocked_minutes: session.totalMinutesAllowed,
+              },
+              null,
+              2,
+            );
+        }
       }
 
       function simulateScanCurrentReceipt() {
@@ -1599,13 +1862,13 @@
           900,
         );
         showToast(
-          `Scanned QR ${latestReceiptToken}! Captive Portal session loaded.`,
+          `Connected to ${document.getElementById("wifi-ssid-input").value}! Session ${latestReceiptToken} active.`,
           "emerald",
         );
       }
 
       // =========================================================================
-      // 5. GUEST MOBILE CAPTIVE PORTAL & IN-SEAT REORDER UPSELLS
+      // 6. GUEST MOBILE CAPTIVE PORTAL & IN-SEAT REORDER UPSELLS
       // =========================================================================
       function syncPortalSessionSelector() {
         const sel = document.getElementById("portal-session-selector");
@@ -1777,7 +2040,7 @@
       }
 
       // =========================================================================
-      // 6. OWNER ROI ANALYTICS & ROUTER TELEMETRY DASHBOARD
+      // 7. OWNER ROI ANALYTICS & ROUTER TELEMETRY DASHBOARD
       // =========================================================================
       function renderOwnerDashboard() {
         const totalRecovered = sessions.reduce(
@@ -1887,7 +2150,7 @@
       }
 
       // =========================================================================
-      // 7. QR SCAN DEEP-LINK HANDLER (AUTO-LOADS ON MOBILE PHONE SCAN)
+      // 8. QR SCAN DEEP-LINK HANDLER (AUTO-LOADS ON MOBILE PHONE SCAN)
       // =========================================================================
       function handleIncomingQrScan() {
         const params = new URLSearchParams(window.location.search);
@@ -1921,7 +2184,6 @@
         activePortalToken = scannedToken;
         latestReceiptToken = scannedToken;
 
-        // Focus mobile view directly on the Guest Captive Portal
         document.getElementById("pos-column").classList.add("hidden");
         document.getElementById("walkthrough-banner").classList.add("hidden");
         document.getElementById("guest-scan-banner").classList.remove("hidden");
@@ -1947,7 +2209,7 @@
       }
 
       // =========================================================================
-      // 8. NAVIGATION, LIVE TICKER & UTILITIES
+      // 9. NAVIGATION, LIVE TICKER & UTILITIES
       // =========================================================================
       function switchMainView(viewName) {
         const splitEl = document.getElementById("view-split");
@@ -2021,6 +2283,7 @@
       }, 1000);
 
       window.addEventListener("DOMContentLoaded", () => {
+        loadSavedWifiSettings();
         handleIncomingQrScan();
         renderPosMenu();
         renderCart();
