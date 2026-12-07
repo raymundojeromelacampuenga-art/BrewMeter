@@ -8,9 +8,9 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- QRious: Lightweight, reliable canvas QR Code generator with zero external DOM quirks -->
+    <!-- QRious: Lightweight, reliable canvas QR Code generator -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
-    <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono for thermal receipts -->
+    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -116,7 +116,6 @@
         animation: pulseRing 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
       }
 
-      /* Custom Scrollbar */
       ::-webkit-scrollbar {
         width: 6px;
         height: 6px;
@@ -132,7 +131,6 @@
         background: #b45309;
       }
 
-      /* Print Thermal Receipt Styles */
       @media print {
         body * {
           visibility: hidden;
@@ -175,6 +173,7 @@
                 >BrewMeter</span
               >
               <span
+                id="header-mode-badge"
                 class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30"
               >
                 Micro-SaaS Live Demo
@@ -198,7 +197,7 @@
           >
             <i data-lucide="columns" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Live Flow (POS + Guest)</span>
-            <span class="sm:hidden">Live Flow</span>
+            <span class="sm:hidden">POS & Portal</span>
           </button>
           <button
             onclick="switchMainView('owner')"
@@ -227,8 +226,35 @@
       </div>
     </header>
 
+    <!-- GUEST SCAN BANNER (Shown when opened via QR scan on phone) -->
+    <div
+      id="guest-scan-banner"
+      class="hidden bg-emerald-900 text-emerald-50 border-b border-emerald-700"
+    >
+      <div
+        class="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2 text-xs"
+      >
+        <div class="flex items-center gap-2">
+          <i
+            data-lucide="check-circle-2"
+            class="w-4 h-4 text-emerald-300 shrink-0"
+          ></i>
+          <span>
+            <strong>Receipt QR Verified!</strong> Your table Wi-Fi session is
+            active below.
+          </span>
+        </div>
+        <button
+          onclick="exitGuestOnlyMode()"
+          class="px-2.5 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white font-semibold shrink-0 transition"
+        >
+          Show Full POS
+        </button>
+      </div>
+    </div>
+
     <!-- INTERACTIVE WALKTHROUGH BANNER -->
-    <div class="bg-latte-100 border-b border-latte-200">
+    <div id="walkthrough-banner" class="bg-latte-100 border-b border-latte-200">
       <div
         class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
       >
@@ -244,8 +270,8 @@
             >2</span
           >
           <span
-            >Scan or click <strong>Simulate Customer Scan</strong> on the QR
-            Receipt</span
+            >Scan the <strong>Receipt QR Code</strong> with your phone
+            camera</span
           >
           <i
             data-lucide="arrow-right"
@@ -284,7 +310,7 @@
         class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
       >
         <!-- LEFT COLUMN (7 Cols): BARISTA POS & DYNAMIC QR THERMAL RECEIPT -->
-        <section class="lg:col-span-7 flex flex-col gap-6">
+        <section id="pos-column" class="lg:col-span-7 flex flex-col gap-6">
           <!-- POS Terminal Card -->
           <div
             class="bg-white rounded-2xl border border-latte-200 shadow-sm overflow-hidden"
@@ -371,7 +397,6 @@
                   >₱150 unlocks 1.5 Hrs</span
                 >
               </div>
-              <!-- 3-Stage Tier Bar -->
               <div
                 class="w-full h-2 bg-latte-200 rounded-full overflow-hidden flex"
               >
@@ -572,7 +597,7 @@
                     class="text-[9px] text-stone-500 break-all mt-0.5"
                     id="rcpt-url-display"
                   >
-                    https://brewmeter.app/c?t=BM-8F92A
+                    https://brew-meter.vercel.app/?token=BM-8F92A
                   </div>
                 </div>
 
@@ -621,7 +646,10 @@
         </section>
 
         <!-- RIGHT COLUMN (5 Cols): GUEST MOBILE CAPTIVE PORTAL SIMULATOR -->
-        <section class="lg:col-span-5 flex flex-col items-center">
+        <section
+          id="portal-column"
+          class="lg:col-span-5 flex flex-col items-center"
+        >
           <div class="w-full max-w-[400px]">
             <!-- Session Switcher Header above Phone -->
             <div class="flex items-center justify-between mb-2.5 px-1">
@@ -742,7 +770,7 @@
                       </div>
                     </div>
 
-                    <!-- Demo Time Controls (For Testing Low-Time Warning Immediately) -->
+                    <!-- Demo Time Controls -->
                     <div class="flex items-center justify-center gap-2 mt-3">
                       <button
                         onclick="fastForwardToLowTime()"
@@ -761,7 +789,7 @@
                     </div>
                   </div>
 
-                  <!-- Low-Time Alert Banner (Appears when < 15 mins left or expired) -->
+                  <!-- Low-Time Alert Banner -->
                   <div
                     id="portal-low-time-alert"
                     class="hidden mx-4 mt-4 p-3 rounded-xl bg-amber-100 border border-amber-300 text-amber-950"
@@ -1062,7 +1090,7 @@
               >) gives away the permanent password. BrewMeter encodes a
               <strong>unique receipt URL</strong> (<code
                 class="bg-amber-100 px-1 rounded"
-                >https://brewmeter.app/c?t=BM-8F92A</code
+                >https://brew-meter.vercel.app/?token=BM-8F92A</code
               >) that opens a Captive Portal and authorizes only that guest's
               device MAC address for the exact minutes they paid for.
             </p>
@@ -1214,7 +1242,6 @@
         },
       ];
 
-      // Current POS cart state
       let cart = [
         { ...CAFE_MENU[0], qty: 1 },
         { ...CAFE_MENU[4], qty: 1 },
@@ -1222,7 +1249,6 @@
 
       let orderCounter = 1042;
 
-      // Active Wi-Fi Sessions Store (Pre-populated with realistic study café data)
       let sessions = [
         {
           token: "BM-8F92A",
@@ -1235,7 +1261,7 @@
           initialSpend: 360,
           totalSpend: 360,
           recoveredSpend: 0,
-          totalMinutesAllowed: 180, // 3 hours
+          totalMinutesAllowed: 180,
           remainingSeconds: 180 * 60 - 15,
           maxDevices: 1,
           macAddress: "A4:83:E7:29:1B:04",
@@ -1253,7 +1279,7 @@
           initialSpend: 445,
           totalSpend: 540,
           recoveredSpend: 95,
-          totalMinutesAllowed: 360, // 5 hrs + 1 hr extension
+          totalMinutesAllowed: 360,
           remainingSeconds: 142 * 60,
           maxDevices: 2,
           macAddress: "F0:18:98:4C:88:D2",
@@ -1369,13 +1395,13 @@
       function applyPresetOrder(type) {
         if (type === "solo") {
           cart = [
-            { ...CAFE_MENU[0], qty: 1 }, // 165
-            { ...CAFE_MENU[5], qty: 1 }, // 120 -> 285 (3 Hrs)
+            { ...CAFE_MENU[0], qty: 1 },
+            { ...CAFE_MENU[5], qty: 1 },
           ];
         } else {
           cart = [
-            { ...CAFE_MENU[3], qty: 1 }, // 260
-            { ...CAFE_MENU[2], qty: 1 }, // 185 -> 445 (5 Hrs + 2 Devs)
+            { ...CAFE_MENU[3], qty: 1 },
+            { ...CAFE_MENU[2], qty: 1 },
           ];
         }
         renderCart();
@@ -1480,7 +1506,6 @@
           reorders: [],
         };
 
-        // Replace existing session at same table if any, or prepend
         sessions = [newSession, ...sessions.filter((s) => s.table !== table)];
         latestReceiptToken = token;
         activePortalToken = token;
@@ -1499,9 +1524,21 @@
       // =========================================================================
       // 4. REAL SCANNABLE QR CODE & THERMAL RECEIPT RENDERER
       // =========================================================================
+      function buildSelfContainedQrUrl(session) {
+        const baseUrl = window.location.origin + window.location.pathname;
+        const params = new URLSearchParams({
+          token: session.token,
+          mins: String(session.totalMinutesAllowed || 90),
+          table: session.table,
+          total: String(session.totalSpend),
+          devs: String(Math.max(1, session.maxDevices)),
+        });
+        return `${baseUrl}?${params.toString()}`;
+      }
+
       function renderThermalReceipt(session) {
         const tier = calculateWifiTier(session.totalSpend);
-        const portalUrl = `https://brew-meter.vercel.app/connect?token=${session.token}`;
+        const portalUrl = buildSelfContainedQrUrl(session);
 
         document.getElementById("rcpt-meta").textContent =
           `OR #${session.orderNum} • ${session.table}`;
@@ -1523,20 +1560,18 @@
           `TOKEN: ${session.token}`;
         document.getElementById("rcpt-url-display").textContent = portalUrl;
 
-        // Render genuine, scannable QR Code using QRious canvas library
         const canvas = document.getElementById("receipt-qr-canvas");
         if (window.QRious && canvas) {
           new QRious({
             element: canvas,
             value: portalUrl,
-            size: 138,
-            level: "M", // Medium error correction for thermal receipt durability
+            size: 148,
+            level: "M",
             foreground: "#1C1917",
             background: "#FFFFFF",
           });
         }
 
-        // Update JSON Payload Telemetry Inspector
         const payloadObj = {
           token: session.token,
           portal_url: portalUrl,
@@ -1643,7 +1678,6 @@
           alertDesc.textContent =
             "No need to pack up! Order a drink or snack below to instantly resume high-speed internet.";
         } else if (session.remainingSeconds <= 900) {
-          // Under 15 minutes remaining -> Trigger gentle upsell nudge
           statusLabel.textContent = "Low Time Warning (< 15 Mins Left)";
           countdownEl.className =
             "font-mono text-3xl sm:text-4xl font-extrabold text-amber-400 tracking-tight";
@@ -1660,7 +1694,6 @@
           alertBox.classList.add("hidden");
         }
 
-        // Render 1-Tap In-Seat Upsell Cards
         const upsellList = document.getElementById("portal-upsell-list");
         upsellList.innerHTML = PORTAL_UPSELLS.map(
           (u) => `
@@ -1689,7 +1722,7 @@
       function fastForwardToLowTime() {
         const session = sessions.find((s) => s.token === activePortalToken);
         if (!session) return;
-        session.remainingSeconds = 12 * 60; // 12 minutes left
+        session.remainingSeconds = 12 * 60;
         renderPortal();
         renderOwnerDashboard();
         showToast(
@@ -1715,7 +1748,6 @@
         const upsell = PORTAL_UPSELLS.find((u) => u.id === upsellId);
         if (!session || !upsell) return;
 
-        // Extend Wi-Fi time & add revenue
         session.remainingSeconds += upsell.addMinutes * 60;
         session.totalMinutesAllowed += upsell.addMinutes;
         session.totalSpend += upsell.price;
@@ -1732,7 +1764,6 @@
           time: "Just now",
         });
 
-        // Update thermal receipt if it's the active one
         if (session.token === latestReceiptToken) {
           renderThermalReceipt(session);
         }
@@ -1779,7 +1810,6 @@
         document.getElementById("kpi-conversion").textContent =
           `${conversionRate}%`;
 
-        // Router Sessions Table
         const tbody = document.getElementById("owner-sessions-tbody");
         tbody.innerHTML = sessions
           .map((s) => {
@@ -1820,7 +1850,6 @@
           })
           .join("");
 
-        // Reorder Feed
         const allReorders = sessions.flatMap((s) =>
           s.reorders.map((r) => ({ ...r, table: s.table, token: s.token })),
         );
@@ -1858,7 +1887,67 @@
       }
 
       // =========================================================================
-      // 7. NAVIGATION, LIVE TICKER & UTILITIES
+      // 7. QR SCAN DEEP-LINK HANDLER (AUTO-LOADS ON MOBILE PHONE SCAN)
+      // =========================================================================
+      function handleIncomingQrScan() {
+        const params = new URLSearchParams(window.location.search);
+        const scannedToken = params.get("token");
+        if (!scannedToken) return;
+
+        const mins = Math.max(15, parseInt(params.get("mins") || "180", 10));
+        const table = params.get("table") || "Table 03";
+        const total = parseFloat(params.get("total") || "250");
+        const devs = parseInt(params.get("devs") || "1", 10);
+
+        let existing = sessions.find((s) => s.token === scannedToken);
+        if (!existing) {
+          existing = {
+            token: scannedToken,
+            orderNum: scannedToken,
+            table,
+            items: [{ name: "Café Receipt Order", qty: 1, price: total }],
+            initialSpend: total,
+            totalSpend: total,
+            recoveredSpend: 0,
+            totalMinutesAllowed: mins,
+            remainingSeconds: mins * 60,
+            maxDevices: devs,
+            macAddress: generateRandomMac(),
+            reorders: [],
+          };
+          sessions = [existing, ...sessions];
+        }
+
+        activePortalToken = scannedToken;
+        latestReceiptToken = scannedToken;
+
+        // Focus mobile view directly on the Guest Captive Portal
+        document.getElementById("pos-column").classList.add("hidden");
+        document.getElementById("walkthrough-banner").classList.add("hidden");
+        document.getElementById("guest-scan-banner").classList.remove("hidden");
+        const portalCol = document.getElementById("portal-column");
+        portalCol.classList.remove("lg:col-span-5");
+        portalCol.classList.add("lg:col-span-12");
+
+        showToast(
+          `QR Receipt ${scannedToken} unlocked ${mins} mins of Wi-Fi!`,
+          "emerald",
+        );
+      }
+
+      function exitGuestOnlyMode() {
+        document.getElementById("pos-column").classList.remove("hidden");
+        document
+          .getElementById("walkthrough-banner")
+          .classList.remove("hidden");
+        document.getElementById("guest-scan-banner").classList.add("hidden");
+        const portalCol = document.getElementById("portal-column");
+        portalCol.classList.remove("lg:col-span-12");
+        portalCol.classList.add("lg:col-span-5");
+      }
+
+      // =========================================================================
+      // 8. NAVIGATION, LIVE TICKER & UTILITIES
       // =========================================================================
       function switchMainView(viewName) {
         const splitEl = document.getElementById("view-split");
@@ -1913,7 +2002,6 @@
         }, 3600);
       }
 
-      // Real-time 1-second countdown ticker for all active Wi-Fi sessions
       setInterval(() => {
         let anyTicked = false;
         sessions.forEach((s) => {
@@ -1932,11 +2020,13 @@
         }
       }, 1000);
 
-      // Initialize App on Load
       window.addEventListener("DOMContentLoaded", () => {
+        handleIncomingQrScan();
         renderPosMenu();
         renderCart();
-        renderThermalReceipt(sessions[0]);
+        const initialReceipt =
+          sessions.find((s) => s.token === latestReceiptToken) || sessions[0];
+        renderThermalReceipt(initialReceipt);
         syncPortalSessionSelector();
         renderPortal();
         renderOwnerDashboard();
